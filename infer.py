@@ -11,7 +11,7 @@ from model import DEVICE, encode
 from prepare import normalize
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def load(path):
     tokenizer = BertTokenizerFast.from_pretrained(path, local_files_only=True)
     model = BertForSequenceClassification.from_pretrained(
