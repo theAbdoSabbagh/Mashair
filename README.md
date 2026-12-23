@@ -66,3 +66,54 @@ python smoke.py
 ```
 
 The tests check label conflicts and split isolation after preparation. The smoke test downloads fresh inputs to a temporary directory and runs both training and CLI paths on tiny subsets using the installed environment. Smoke scores have no benchmark meaning.
+
+## Demo outputs
+
+These are the responses from the local API on the selected checkpoints. Run `python check_demo.py` to repeat the requests on a temporary local port.
+
+| Text | Target | Label | Score |
+|---|---|---|---:|
+| الخدمة ممتازة | — | positive | 0.8728 |
+| الفندق سيئ جدا | — | negative | 0.9102 |
+| الغرفة نظيفة لكن الخدمة سيئة | الغرفة | positive | 0.6639 |
+| الغرفة نظيفة لكن الخدمة سيئة | الخدمة | negative | 0.9490 |
+
+## Held-out results
+
+**Aspect macro F1 rose from 0.622 to 0.723 over TF-IDF.** Accuracy fell by 2.25 percentage points. On sentence sentiment, TF-IDF won on both metrics. Macro F1 gives each class equal weight.
+
+| Task | Method | Accuracy | Macro F1 | Negative F1 | Neutral F1 | Positive F1 |
+|---|---|---:|---:|---:|---:|---:|
+| Sentence | Majority | .532 | .232 | .000 | .000 | .695 |
+| Sentence | TF-IDF | .890 | **.649** | .900 | .136 | .911 |
+| Sentence | Initial | .162 | .167 | .187 | .085 | .228 |
+| Sentence | Tuned | .872 | .608 | .883 | .038 | .903 |
+| Aspect | Majority | .602 | .250 | .000 | .000 | .751 |
+| Aspect | TF-IDF | .854 | .622 | .856 | .112 | .898 |
+| Aspect | Initial | .223 | .171 | .417 | .063 | .034 |
+| Aspect | Tuned | .832 | **.723** | .859 | .424 | .886 |
+
+Majority always predicts positive. TF-IDF uses character 2–5 grams with logistic regression on the same training rows, including marked targets for aspect mode. Initial measures the original masked-language encoder with the same seeded random classification head used at training start. It has no trained sentiment head. Both tuned models peaked at epoch 3 on validation macro F1.
+
+On the **467 targets in sentences with multiple distinct test polarities**, tuned aspect macro F1 was .607 versus .475 for TF-IDF. Accuracy was .625 versus .604. These targets are a subset of the full test set. See [raw scores and confusion matrices](reports/metrics.json) in negative, neutral, positive order with true labels in rows.
+
+![Held-out macro F1 by task](reports/comparison.png)
+![Training and validation loss](reports/loss.png)
+
+## Limitations
+
+The sentence model recognized only **1 of 39** neutral test sentences. Aspect neutral recall improved over TF-IDF, but the tuned model also mislabeled 201 non-neutral targets as neutral. Prefer the linear baseline for sentence accuracy on this domain. The single-seed results do not establish performance on dialects, sarcasm, social media or other domains. Long inputs can lose context through truncation. Only the first occurrence is marked, including possible substring matches. Avoid decisions about people based on these scores.
+
+## Licence and citation
+
+Mashair code and project contributions use the [MIT licence](LICENSE). Preserve the [Arabic-BERT notice](ARABIC-BERT-LICENSE) and [hotel data notice](DATA-LICENSE). The [original corpus](https://github.com/msmadi/ABSA-Hotels) and pretrained weights remain subject to their source terms. See the [model card](MODEL_CARD.md).
+
+Cite the Git revision used alongside [Safaya et al. (2020)](https://aclanthology.org/2020.semeval-1.271/) and [Pontiki et al. (2016), SemEval Task 5](https://aclanthology.org/S16-1002/).
+
+```bibtex
+@software{mashair2026,
+  author = {{Mashair contributors}},
+  title = {Mashair: Arabic hotel sentiment and aspect polarity with Arabic-BERT Mini},
+  year = {2026}
+}
+```
