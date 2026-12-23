@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مشاعر · تحليل آراء النزلاء</title>
+<link rel="stylesheet" href="/assets/style.css">
+<script defer src="/assets/app.js"></script>
+</head>
+<body>
+<header><nav>
+  <div class="brand"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+    <rect width="40" height="40" rx="12" fill="#123d37"/>
+    <path d="M8 21v-2m6 8V13m6 19V8m6 18V14m6 8v-4" stroke="#c0edab" stroke-width="3" stroke-linecap="round"/>
+  </svg>مشاعر <small lang="en">MASHAIR</small></div>
+  <a href="/docs" target="_blank" rel="noopener">دليل API ↗</a>
+  <span id="status">جارٍ الاتصال</span>
+</nav></header>
+<main>
+  <section class="hero">
+    <svg id="waves" viewBox="0 0 560 190" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <small>تحليل المشاعر بالعربية</small>
+    <h1>كيف كانت تجربة النزلاء؟</h1>
+    <p>اقرأ الانطباع العام، واكتشف رأي النزيل في كل جانب من إقامته.</p>
+  </section>
+  <div class="layout">
+    <form id="editor" class="card">
+      <h2>نص المراجعة</h2>
+      <div class="tabs">
+        <button id="single" type="button" aria-pressed="true">مراجعة واحدة</button>
+        <button id="batch" type="button" aria-pressed="false">عدة مراجعات</button>
+      </div>
+      <label for="text" id="hint">اكتب مراجعة أو اختر مثالًا</label>
+      <textarea id="text" rows="4" maxlength="2000" required>الغرفة نظيفة لكن الخدمة سيئة</textarea>
+      <div class="line"><div id="examples"></div><small id="count"></small></div>
+      <div id="importer" hidden><label for="file">استيراد ملف نصي UTF-8</label>
+      <input id="file" type="file" accept=".txt,text/plain"></div>
+      <label for="term">الجانب المطلوب <small>اختياري</small></label>
+      <input id="term" maxlength="100" placeholder="اتركه فارغًا لاكتشاف الجوانب تلقائيًا">
+      <button id="go" type="submit">تحليل المشاعر <span>←</span></button>
+      <p id="error" role="alert"></p>
+    </form>
+    <section class="card" id="panel" aria-live="polite">
+      <div class="line"><h2>نتائج التحليل</h2><button id="save" hidden>تصدير CSV ↓</button></div>
+      <div id="results">جارٍ تجهيز النموذج…</div>
+    </section>
+  </div>
+  <footer>تُعالَج النصوص على هذا الجهاز. الدرجات تقديرات من النموذج، وقد يخطئ خصوصًا في الآراء المحايدة.</footer>
+</main>
+</body></html>
