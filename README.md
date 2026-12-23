@@ -2,6 +2,19 @@
 
 Two small Arabic-BERT classifiers predict **negative, neutral or positive** sentiment for a hotel review sentence or a specific phrase inside it.
 
+## Local review dashboard
+
+With the environment and both specialist checkpoints installed, run `.\start.ps1` in PowerShell and open [localhost:8000](http://localhost:8000). It reuses an existing server or starts a hidden process on loopback. The demo limits inference to CPU, uses one PyTorch thread and serializes requests. No automatic startup at login. To stop the server, use the server PID shown in `server-error.log` with PowerShell's Stop-Process after verifying the process.
+
+* Try a single review or import up to 12 lines of UTF-8 text. Export sentence and target scores to CSV.
+* Blank targets trigger a small hotel dictionary. It can miss spelling variants and unrelated domains. Set an exact target to override suggestions. The overall label can obscure conflicting opinions.
+* POST `/analyze` accepts `{"texts":["الغرفة نظيفة لكن الخدمة سيئة"]}` with an optional shared `aspect`. The original `/predict` contract remains available.
+* Scores below describe the original classifiers given the correct target. They do not measure automatic suggestions.
+
+### Optional research code
+
+The shared encoder in `train.py --task joint` reached mean validation macro F1 0.678 at epoch 3 ([log](reports/joint.json)). The shared model and BIO extractor are experimental. Their combined test benchmark was interrupted and the extractor checkpoint was damaged. No end-to-end test result is claimed. The default local setup needs neither. On suitable hardware, after the original training steps, run `python train.py --task joint`, then `python extract.py`, then `python benchmark.py` sequentially. These are heavy jobs. The benchmark searches validation logit blends and neutral offsets and writes `runs/policy.json`. When this and the extractor are present, the dashboard uses the neural pipeline. Restart after changing checkpoints.
+
 ## Quick start
 
 Run in the repository root with Python 3.11. The commands use PowerShell and [uv](https://docs.astral.sh/uv/). The CUDA install line matches the tested RTX 3060 setup. Skip that line for the default PyTorch build.
@@ -21,7 +34,7 @@ python infer.py "الغرفة نظيفة لكن الخدمة سيئة" --aspect 
 python -m uvicorn demo:app --host 127.0.0.1 --port 8000
 ```
 
-Open [the Arabic demo](http://127.0.0.1:8000/) or [the API docs](http://127.0.0.1:8000/docs). Leave the aspect blank for sentence mode. For aspect mode copy an exact phrase from the text. The score is the highest softmax probability and is uncalibrated.
+Open [the Arabic demo](http://127.0.0.1:8000/) or [the API docs](http://127.0.0.1:8000/docs). The dashboard always shows sentence sentiment. For aspect mode copy an exact phrase from the text. The score is the highest softmax probability and is uncalibrated.
 
 Git excludes datasets and weights. If you have the published checkpoints, put their contents in `runs/sentence/` and `runs/aspect/` and skip directly to inference. Training uses CUDA when available and otherwise CPU. Use `python train.py --task aspect` to retrain one variant. Evaluation expects both.
 
