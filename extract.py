@@ -96,7 +96,7 @@ def train():
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.)
             optimizer.step()
             schedule.step()
-            total += float(loss) * len(idx)
+            total += float(loss.detach()) * len(idx)
         record = dict(epoch=epoch, loss=total/len(y), **measure(model, tokenizer, valid))
         print(record, flush=True)
         history.append(record)
