@@ -12,6 +12,12 @@ from model import CONFIG, DEVICE, base, batches, dataset, predict
 from prepare import TASKS
 
 
+def combine(parts):
+    features, labels = zip(*parts)
+    return ({k: torch.cat([x[k] for x in features]) for k in features[0]},
+            torch.cat(labels))
+
+
 def train(task, smoke=False):
     root = Path("runs/smoke" if smoke else "runs")
     output = root / task
@@ -19,8 +25,11 @@ def train(task, smoke=False):
     reports = root if smoke else Path("reports")
     reports.mkdir(exist_ok=True)
     model = base()
-    x, y = dataset(task, "train", 96 if smoke else None)
-    vx, vy = dataset(task, "valid", 48 if smoke else None)
+    tasks = TASKS if task == "joint" else [task]
+    x, y = combine([dataset(t, "train", 96 if smoke else None) for t in tasks])
+    validation = [dataset(t, "valid", 48 if smoke else None) for t in tasks]
+    vx, vy = combine(validation)
+    sizes = [len(labels) for _, labels in validation]
     weights = y.bincount(minlength=3).clamp(min=1).float().rsqrt()
     optimizer = torch.optim.AdamW(model.parameters(), lr=CONFIG["lr"])
     epochs = 1 if smoke else CONFIG["epochs"]
@@ -42,10 +51,13 @@ def train(task, smoke=False):
             optimizer.step()
             schedule.step()
         logits = predict(model, vx)
-        score = f1_score(vy.cpu(), logits.argmax(1).cpu(), labels=[0, 1, 2],
+        scores = [f1_score(gold.cpu(), pred.cpu(), labels=[0, 1, 2],
                          average="macro", zero_division=0)
+                  for gold, pred in zip(vy.split(sizes), logits.argmax(1).split(sizes))]
+        score = sum(scores) / len(scores)
         record = dict(epoch=epoch, train_loss=float(total / len(y)),
                       valid_loss=float(cross_entropy(logits, vy)), macro_f1=float(score))
+        record.update({t + "_f1": float(v) for t, v in zip(tasks, scores)})
         print(record, flush=True)
         history.append(record)
         (reports / f"{task}.json").write_text(json.dumps(history, indent=2))
@@ -59,7 +71,7 @@ def train(task, smoke=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--task", choices=TASKS)
+    parser.add_argument("--task", choices=TASKS + ["joint"])
     parser.add_argument("--smoke", action="store_true")
     args = parser.parse_args()
     for name in [args.task] if args.task else TASKS:
