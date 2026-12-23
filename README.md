@@ -117,3 +117,21 @@ Cite the Git revision used alongside [Safaya et al. (2020)](https://aclanthology
   year = {2026}
 }
 ```
+
+## Publishing
+
+Run from the activated environment after full training. These PowerShell commands create a public GitHub repository and two model repositories under your accounts. Install GitHub CLI first. The pinned Hugging Face Hub package provides `hf`. Confirm the model card metrics match your run before uploading.
+
+```powershell
+gh auth login
+gh repo create Mashair --public --source=. --remote=origin --push
+
+hf auth login
+$owner = python -c "from huggingface_hub import whoami; print(whoami()['name'])"
+python package_models.py
+foreach ($task in 'sentence','aspect') {
+    $repo = "$owner/mashair-$task"
+    hf repo create $repo --repo-type model
+    hf upload $repo "runs/release/$task" . --repo-type model
+}
+```
