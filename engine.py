@@ -40,6 +40,20 @@ def classify_many(task, rows, policy):
                  scores=dict(zip(LABELS, [round(v, 4) for v in p]))) for p in scores]
 
 
+HOTEL_TERMS = """
+الغرفة الغرف غرفة غرف الخدمة الخدمات خدمة الفندق فندق الموقع موقع النظافة نظافة
+الموظفين الموظفون الموظف الاستقبال المسبح الفطور الإفطار الافطار الطعام الأكل المطعم
+السعر الأسعار الاسعار الحمام السرير التكييف الإطلالة الاطلالة الإنترنت الانترنت الواي فاي
+المواقف المصعد المكان الطاقم الضيافة الهدوء الإزعاج الازعاج الشاطئ المنظر العشاء
+""".split()
+
+
+def suggest(text):
+    import re
+    pattern = r"(?<!\w)(?:و|ف|ب)?(" + "|".join(HOTEL_TERMS) + r")(?!\w)"
+    return list(dict.fromkeys(re.findall(pattern, text)))
+
+
 def analyze(texts, manual=""):
     texts = [normalize(t) for t in texts]
     if not all(texts):
@@ -47,9 +61,16 @@ def analyze(texts, manual=""):
     manual = normalize(manual)
     if manual and any(manual not in t for t in texts):
         raise ValueError("Target missing from review")
-    policy = json.loads(Path("runs/policy.json").read_text())
+    neural = Path("runs/policy.json").exists() and Path("runs/extractor/model.safetensors").exists()
+    policy = (json.loads(Path("runs/policy.json").read_text()) if neural else
+              {task: dict(weight=0, neutral=0) for task in ("sentence", "aspect")})
     tokenizer = load(Path("runs/sentence"))[0]
-    terms = [[manual] for _ in texts] if manual else extract(extractor(), tokenizer, texts)
+    if manual:
+        terms = [[manual] for _ in texts]
+    elif neural:
+        terms = extract(extractor(), tokenizer, texts)
+    else:
+        terms = [suggest(t) for t in texts]
     sentences = classify_many("sentence", [(t, "", None) for t in texts], policy)
     pairs = [(t, a, None) for t, group in zip(texts, terms) for a in group[:12]]
     polarities = iter(classify_many("aspect", pairs, policy) if pairs else [])
@@ -57,7 +78,7 @@ def analyze(texts, manual=""):
     for text, group, sentence in zip(texts, terms, sentences):
         aspects = [dict(term=a, **next(polarities)) for a in group[:12]]
         length = len(tokenizer.encode(text))
-        output.append(dict(text=text, sentence=sentence, aspects=aspects,
+        output.append(dict(text=text, method="manual" if manual else ("bio" if neural else "dictionary"), sentence=sentence, aspects=aspects,
                            truncated=length > CONFIG["max_length"] or len(group) > 12,
                            mixed=len({a["label"] for a in aspects}) > 1))
     return output

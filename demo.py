@@ -1,5 +1,10 @@
 """Serve the two local checkpoints with a small RTL form and JSON endpoint."""
+import os
 from pathlib import Path
+
+os.environ.update(CUDA_VISIBLE_DEVICES="-1", OMP_NUM_THREADS="1",
+                  OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1",
+                  TOKENIZERS_PARALLELISM="false", RAYON_NUM_THREADS="1")
 from threading import Lock
 from typing import Annotated
 
@@ -22,7 +27,8 @@ class Review(BaseModel):
 @app.post("/predict")
 def predict(review: Review):
     try:
-        return classify(review.text, review.aspect)
+        with inference_lock:
+            return classify(review.text, review.aspect)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
 
@@ -33,21 +39,21 @@ inference_lock = Lock()
 
 class Batch(BaseModel):
     texts: list[Annotated[str, Field(min_length=1, max_length=2000)]] = Field(
-        min_length=1, max_length=32)
+        min_length=1, max_length=12)
     aspect: str = Field(default="", max_length=100)
 
 
 @app.get("/health")
 def health():
-    files = ["runs/policy.json"] + [
-        f"runs/{name}/model.safetensors" for name in ("sentence", "aspect", "joint", "extractor")]
+    files = [
+        f"runs/{name}/model.safetensors" for name in ("sentence", "aspect")]
     return {"service": "mashair", "ready": all(Path(f).is_file() for f in files)}
 
 
 @app.post("/analyze")
 def analyze_reviews(batch: Batch):
     if not health()["ready"]:
-        raise HTTPException(503, "Run train.py, train.py --task joint, extract.py and benchmark.py.")
+        raise HTTPException(503, "Run train.py first.")
     try:
         with inference_lock:
             return {"reviews": analyze(batch.texts, batch.aspect)}
