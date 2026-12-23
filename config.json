@@ -1,0 +1,12 @@
+{
+  "base": "asafaya/bert-mini-arabic",
+  "base_revision": "aa66a0dafdb30f08882b4f0603a81c74af3d7ba1",
+  "dataset": "srinivasbilla/semeval-2016-absa-reviews-arabic",
+  "dataset_revision": "d22761838261d5da4a559d50cc01fe1c00a1b3f0",
+  "seed": 42,
+  "validation_fraction": 0.1,
+  "max_length": 96,
+  "epochs": 5,
+  "batch_size": 48,
+  "lr": 0.00005
+}
